@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import { version } from '../package.json';
 import { SessionAmbience } from './session-ambience';
 import {
   IconCheck, IconEye, IconEyeOff, IconListCheck, IconAdjustmentsHorizontal,
@@ -22,7 +23,7 @@ const durationTypes = [
   { value: 'rounds', label: 'Intervals' },
   { value: 'hours', label: 'Hours' },
 ] as const;
-const hourOptions = [1, 2, 3, 4];
+const durationOptions = [1, 2, 3, 4];
 const quoteIconViews = {
   sparkles: { Icon: IconSparkles, name: 'Sparkles' },
   plant: { Icon: IconPlant, name: 'Plant' },
@@ -119,7 +120,6 @@ export function App() {
   const [tasks, setTasks] = useState(loadTasks);
   const [taskDraft, setTaskDraft] = useState('');
   const [taskEdit, setTaskEdit] = useState<{ id: string; text: string } | null>(null);
-  const [roundsInput, setRoundsInput] = useState(String(settings.plan.rounds));
   const [utility, setUtility] = useState<{ panel: 'tasks' | 'controls'; open: boolean }>({ panel: 'tasks', open: false });
   const utilityShell = useRef<HTMLDivElement>(null);
   const utilityCard = useRef<HTMLDivElement>(null);
@@ -155,12 +155,29 @@ export function App() {
 
   const theme = themes.find(item => item.id === settings.theme) ?? themes[0];
   const summary = summarize(timer, phases, now);
+  const phase = summary.current?.kind ?? 'finished';
+
+  useLayoutEffect(() => {
+    const page = document.documentElement;
+    page.dataset.theme = theme.id;
+    page.dataset.phase = phase;
+    const background = getComputedStyle(page).backgroundColor;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
+  }, [theme.id, phase]);
   const { Icon: QuoteIcon, name: quoteIconName } = quoteIconViews[settings.quoteIcon];
   const running = timer.deadline !== null;
   const planLocked = Boolean(summary.current) && (running || timer.phaseIndex > 0 || summary.elapsed > 0);
   const chimeEnabled = settings.soundMode === 'alerts';
   const ambientPhase = settings.soundMode === 'background' && running ? summary.current?.kind ?? null : null;
   const finished = !summary.current;
+  const byHours = settings.plan.durationType === 'hours';
+
+  useEffect(() => {
+    if (byHours || planLocked || finished || durationOptions.includes(settings.plan.rounds)) return;
+    const plan = { ...settings.plan, rounds: 4 };
+    setTimer(resetTimer(createPlan(plan)));
+    setSettings(current => ({ ...current, plan }));
+  }, [byHours, planLocked, finished, settings.plan]);
   const phaseLabel = finished ? 'Session complete' : summary.current.kind === 'break' ? 'Break time' : 'Focus time';
   const remainingLabel = formatTime(summary.remaining, true);
   const paused = !running && !finished && summary.phaseProgress > 0;
@@ -284,7 +301,7 @@ export function App() {
   return <div className="app" data-theme={settings.theme}>
     <main className="main">
       <h1 className="sr-only">Pory</h1>
-      <div className="workspace" data-phase={summary.current?.kind ?? 'finished'}>
+      <div className="workspace" data-phase={phase}>
         <section className="timer-card" aria-label="Pory timer">
           <div className="timer-content">
             <div className="clock-panel">
@@ -309,7 +326,7 @@ export function App() {
                     }}><IconPlayerSkipForward size={22} /></button>
                 </div>
               </div>
-              {settings.showQuote && <div className="quote"><QuoteIcon size={19} stroke={1.7} aria-hidden="true" /><p>{settings.quote.trim() || defaultQuote}</p></div>}
+              <div className="quote" aria-hidden={!settings.showQuote}><QuoteIcon size={19} stroke={1.7} aria-hidden="true" /><p>{settings.quote.trim() || defaultQuote}</p></div>
             </div>
             <div className="hero-art" aria-hidden="true">
               <div className="art-disc" />
@@ -319,7 +336,10 @@ export function App() {
 
         </section>
 
-        <span className="adech-mark" aria-hidden="true" style={{ maskImage: `url("${artBase}adech-mark.svg")` }} />
+        <div className="adech-signature">
+          <span className="adech-mark" aria-hidden="true" style={{ maskImage: `url("${artBase}adech-mark.svg")` }} />
+          <span className="app-version">v{version}</span>
+        </div>
 
         <div ref={utilityShell} className="utility-pill" data-open={utility.open} data-panel={utility.panel}>
           <div className="utility-actions" role="group" aria-label="Pory tools" inert={utility.open}>
@@ -393,24 +413,20 @@ export function App() {
                     <SegmentedPicker label="Plan By" options={durationTypes} value={settings.plan.durationType}
                       onChange={durationType => updateTimerPlan({
                         durationType,
-                        ...(durationType === 'hours' && !hourOptions.includes(settings.plan.hours) ? { hours: 2 } : {}),
+                        ...(durationType === 'rounds' && !durationOptions.includes(settings.plan.rounds) ? { rounds: 4 } : {}),
+                        ...(durationType === 'hours' && !durationOptions.includes(settings.plan.hours) ? { hours: 2 } : {}),
                       })} />
                   </div>
-                  {settings.plan.durationType === 'hours'
-                    ? <div className="settings-row">
-                        <span>Hours</span>
-                        <SegmentedPicker label="Hours" options={hourOptions.map(value => ({ value, label: String(value), accessibleLabel: value === 1 ? '1 hour' : value + ' hours' }))}
-                          value={settings.plan.hours} onChange={hours => updateTimerPlan({ hours })} />
-                      </div>
-                    : <label className="settings-row">
-                        <span>Intervals</span>
-                        <input className="rounds-input" type="number" min={1} max={24} step={1}
-                          value={roundsInput} onChange={event => {
-                            setRoundsInput(event.target.value);
-                            const rounds = event.target.valueAsNumber;
-                            if (Number.isInteger(rounds) && rounds >= 1 && rounds <= 24) updateTimerPlan({ rounds });
-                          }} onBlur={() => setRoundsInput(String(settings.plan.rounds))} />
-                      </label>}
+                  <div className="settings-row duration-choice">
+                    <span>How many</span>
+                    <SegmentedPicker label={byHours ? 'How many hours' : 'How many intervals'}
+                      options={durationOptions.map(value => ({
+                        value, label: String(value),
+                        accessibleLabel: value + (byHours ? (value === 1 ? ' hour' : ' hours') : (value === 1 ? ' interval' : ' intervals')),
+                      }))}
+                      value={byHours ? settings.plan.hours : settings.plan.rounds}
+                      onChange={value => updateTimerPlan(byHours ? { hours: value } : { rounds: value })} />
+                  </div>
                 </fieldset>
               </section>
 
