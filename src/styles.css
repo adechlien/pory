@@ -45,8 +45,8 @@ h1, h2, h3 { font-family: var(--heading); }
 .timer-card { display: grid; align-content: safe center; justify-items: center; min-width: 0; min-height: 100svh; padding: 66px clamp(16px, 5vw, 72px) 26px; background-color: var(--timer-surface); }
 .timer-content { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-items: center; gap: 10px; flex: 1; }
 .clock-panel { z-index: 1; min-width: 0; width: max-content; max-width: 100%; justify-self: start; display: flex; flex-direction: column; align-items: center; padding-block: 13px 23px; }
-.clock { margin: 10px 0 24px; font: 700 clamp(4.5rem, 13vw, 10rem)/.99 'Barlow Semi Condensed', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.04em; white-space: nowrap; }
-.clock-controls { width: min(100%, 18rem); }
+.clock { inline-size: 2.35em; max-inline-size: 100%; text-align: center; margin: 10px 0 24px; font: 700 clamp(4.5rem, 13vw, 10rem)/.99 'Barlow Semi Condensed', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.04em; white-space: nowrap; }
+.clock-controls { width: min(100%, 21rem); }
 .timer-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 .square-button, .start-button { min-height: 50px; border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center; gap: 9px; font-weight: 700; white-space: nowrap; }
 .square-button { width: 50px; color: var(--accent); border: 0; background: transparent; }
@@ -65,9 +65,11 @@ h1, h2, h3 { font-family: var(--heading); }
 .scroll-panel::-webkit-scrollbar { width: 8px; }
 .scroll-panel::-webkit-scrollbar-thumb { border: 2px solid var(--surface); border-radius: 8px; background-color: var(--scroll-thumb); }
 .scroll-panel::-webkit-scrollbar-track { background: transparent; }
-.session-progress-bar { grid-column: 1 / -1; display: flex; width: 100%; gap: 3px; }
-.progress-segment { flex-basis: 0; min-width: 0; height: 7px; overflow: hidden; border-radius: 6px; background: var(--progress-track, var(--wash)); }
+.session-progress-bar { grid-column: 1 / -1; display: flex; width: 100%; gap: 4px; }
+.progress-segment { flex-basis: 0; min-width: 1px; height: 7px; overflow: hidden; border-radius: 6px; background: var(--progress-track, var(--wash)); }
 .progress-fill { height: 100%; border-radius: inherit; background: var(--accent); }
+.progress-segment[data-kind='break'] { min-width: 2px; background: color-mix(in srgb, var(--progress-track) 72%, var(--timer-surface)); }
+.progress-segment[data-kind='break'] .progress-fill { background: color-mix(in srgb, var(--accent) 64%, var(--timer-surface)); }
 .tasks-body { min-height: 0; display: flex; flex-direction: column; padding: 0 16px 12px; }
 .task-count { padding: 2px 8px; border-radius: var(--radius-pill); background: var(--wash); color: var(--accent); font-size: .875rem; font-weight: 700; }
 .task-form { flex: none; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 42px; align-items: center; gap: 6px; }
@@ -106,6 +108,7 @@ input[type='checkbox'] { appearance: auto; flex: none; width: 16px; height: 16px
 .theme-name { font-family: var(--heading); font-size: .875rem; font-weight: 690; letter-spacing: -.025em; line-height: 1.12; overflow-wrap: anywhere; }
 
 .utility-pill { --utility-width: min(529px, calc(100vw - 32px)); position: absolute; z-index: 3; inset: 16px 16px auto auto; display: grid; grid-template-rows: 0fr; width: 88px; min-height: 42px; overflow: hidden; border: 1px solid var(--theme-line); border-radius: 21px; background: var(--surface); color: var(--accent); transition: width 240ms cubic-bezier(.2,.75,.2,1), grid-template-rows 240ms cubic-bezier(.2,.75,.2,1), border-radius 240ms ease; }
+.utility-pill[data-panel='tasks'] { --utility-width: min(440px, calc(100vw - 32px)); }
 .utility-pill[data-open='true'] { grid-template-rows: 1fr; width: var(--utility-width); border-radius: 18px; }
 .utility-actions { position: absolute; z-index: 1; top: 2px; right: 2px; display: flex; align-items: center; gap: 2px; transition: opacity 125ms ease 95ms; }
 .utility-pill[data-open='true'] .utility-actions { opacity: 0; pointer-events: none; transition-delay: 0ms; }

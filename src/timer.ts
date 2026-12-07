@@ -103,16 +103,19 @@ export function summarize(state: TimerState, phases: Phase[], now: number) {
   const current = phases[state.phaseIndex];
   const phaseElapsed = (current?.duration ?? 0) - remaining;
   const elapsed = state.elapsedBeforePhase + phaseElapsed;
+  // The progress bar tracks the plan position, not time actually spent.
+  const plannedElapsed = phases.slice(0, state.phaseIndex).reduce((sum, phase) => sum + phase.duration, phaseElapsed);
   const total = phases.reduce((sum, phase) => sum + phase.duration, 0);
   const rounds = phases.at(-1)?.round ?? 1;
   return {
     current,
     remaining,
     elapsed,
+    plannedElapsed,
     total,
     rounds,
     round: current?.round ?? rounds,
-    percent: total > 0 ? Math.floor(elapsed / total * 100) : 0,
+    percent: total > 0 ? Math.floor(plannedElapsed / total * 100) : 0,
     phaseProgress: current ? phaseElapsed / current.duration : 1,
   };
 }

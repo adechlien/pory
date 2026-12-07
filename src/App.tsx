@@ -10,8 +10,8 @@ import {
   defaultQuote, loadSettings, loadTasks, loadTimer, planSignature, quoteIcons, soundModes, themes, writeStorage,
 } from './preferences';
 import type { Settings } from './preferences';
-import { advanceTimer, createPlan, formatTime, resetTimer, roundDurations, skipPhase, summarize, toggleTimer } from './timer';
-import type { Mode, PlanOptions } from './timer';
+import { advanceTimer, createPlan, formatTime, resetTimer, skipPhase, summarize, toggleTimer } from './timer';
+import type { Mode, Phase, PlanOptions } from './timer';
 
 const artBase = `${import.meta.env.BASE_URL}art/`;
 const modes = [
@@ -90,17 +90,20 @@ function TimerTextField({ id, label, value, placeholder, maxLength, visible, onC
   </div>;
 }
 
-function SessionProgress({ durations, elapsed, percent }: {
-  durations: number[];
+function SessionProgress({ phases, elapsed, percent, phaseLabel }: {
+  phases: Phase[];
   elapsed: number;
   percent: number;
+  phaseLabel: string;
 }) {
   let remaining = elapsed;
-  return <div className="session-progress-bar" role="progressbar" aria-label="Session progress" aria-valuenow={percent}>
-    {durations.map((duration, index) => {
-      const fill = Math.min(Math.max(remaining / duration, 0), 1);
-      remaining -= duration;
-      return <div key={index} className="progress-segment" style={{ flexGrow: duration }} aria-hidden="true">
+  return <div className="session-progress-bar" role="progressbar" aria-label="Session progress"
+    aria-valuenow={percent} aria-valuetext={percent + '% · ' + phaseLabel}>
+    {phases.map(phase => {
+      const fill = Math.min(Math.max(remaining / phase.duration, 0), 1);
+      remaining -= phase.duration;
+      return <div key={phase.round + '-' + phase.kind} className="progress-segment" data-kind={phase.kind}
+        style={{ flexGrow: phase.duration }} title={phase.kind === 'focus' ? 'Focus' : 'Break'} aria-hidden="true">
         <div className="progress-fill" style={{ width: (fill * 100) + '%' }} />
       </div>;
     })}
@@ -110,7 +113,6 @@ function SessionProgress({ durations, elapsed, percent }: {
 export function App() {
   const [settings, setSettings] = useState(loadSettings);
   const phases = useMemo(() => createPlan(settings.plan), [settings.plan]);
-  const durations = useMemo(() => roundDurations(phases), [phases]);
   const signature = planSignature(settings.plan);
   const [timer, setTimer] = useState(() => loadTimer(phases, signature));
   const [now, setNow] = useState(Date.now);
@@ -290,7 +292,7 @@ export function App() {
               <div className="clock" role="timer" aria-label="Time remaining">{remainingLabel}</div>
               <div className="clock-controls">
                 <div className="timer-progress">
-                  <SessionProgress durations={durations} elapsed={summary.elapsed} percent={summary.percent} />
+                  <SessionProgress phases={phases} elapsed={summary.plannedElapsed} percent={summary.percent} phaseLabel={phaseLabel} />
                 </div>
                 <div className="timer-actions">
                   <button type="button" className="square-button" aria-label="Reset timer"
@@ -319,7 +321,7 @@ export function App() {
 
         <span className="adech-mark" aria-hidden="true" style={{ maskImage: `url("${artBase}adech-mark.svg")` }} />
 
-        <div ref={utilityShell} className="utility-pill" data-open={utility.open}>
+        <div ref={utilityShell} className="utility-pill" data-open={utility.open} data-panel={utility.panel}>
           <div className="utility-actions" role="group" aria-label="Pory tools" inert={utility.open}>
             <button type="button" aria-label="Tasks" aria-expanded={utility.open && utility.panel === 'tasks'}
               aria-controls="utility-panel" onClick={event => {
