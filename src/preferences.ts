@@ -2,55 +2,27 @@ import { advanceTimer, defaultPlan, resetTimer } from './timer';
 import type { Phase, PlanOptions, TimerState } from './timer';
 
 export const themes = [
-  { id: 'tomato', name: 'Tomato', fruit: '🍅' },
-  { id: 'banana', name: 'Banana', fruit: '🍌' },
-  { id: 'carrot', name: 'Carrot', fruit: '🥕' },
-  { id: 'apple', name: 'Green Apple', fruit: '🍏' },
-  { id: 'blueberry', name: 'Blueberry', fruit: '🫐' },
-  { id: 'grape', name: 'Grape', fruit: '🍇' },
-  { id: 'pickle', name: 'Pickle', fruit: '🥒' },
-  { id: 'onion', name: 'Onion', fruit: '🧅' },
-  { id: 'broccoli', name: 'Broccoli', fruit: '🥦' },
+  { id: 'tomato', name: 'Tomato', enabled: true },
+  { id: 'banana', name: 'Banana', enabled: false },
+  { id: 'carrot', name: 'Carrot', enabled: false },
 ] as const;
 
-export const wallpapers = [
-  { id: 'plain', name: 'Plain' },
-  { id: 'grid', name: 'Grid' },
-  { id: 'dots', name: 'Dots' },
-] as const;
-
-export const progressDisplays = [
-  { id: 'bar', name: 'Bar' },
-  { id: 'circle', name: 'Circle' },
-] as const;
-
-export const focusModes = [
-  { id: 'simple', name: 'Simple' },
-  { id: 'expand', name: 'Expand' },
-  { id: 'fullscreen', name: 'Fullscreen' },
-] as const;
-
-export type FocusMode = typeof focusModes[number]['id'];
-
-export const defaultTitle = 'Time to focus.';
 export const defaultQuote = 'Good things grow at their own pace.';
+export const quoteIcons = ['sparkles', 'plant', 'sun', 'star'] as const;
 
 export const soundModes = [
-  { id: 'all', name: 'All sounds' },
-  { id: 'alerts', name: 'Alerts only' },
-  { id: 'muted', name: 'Mute all' },
+  { value: 'muted', label: 'Mute' },
+  { value: 'alerts', label: 'Alerts' },
+  { value: 'background', label: 'Background' },
 ] as const;
 
 export interface Settings {
   plan: PlanOptions;
   theme: typeof themes[number]['id'];
-  wallpaper: typeof wallpapers[number]['id'];
-  progressDisplay: typeof progressDisplays[number]['id'];
-  focusMode: FocusMode;
-  title: string;
   quote: string;
+  quoteIcon: typeof quoteIcons[number];
   showQuote: boolean;
-  soundMode: typeof soundModes[number]['id'];
+  soundMode: typeof soundModes[number]['value'];
 }
 
 export interface Task {
@@ -91,14 +63,12 @@ export function loadSettings(): Settings {
       rounds: within(plan?.rounds, 1, 24) ? Math.round(plan.rounds) : defaultPlan.rounds,
       hours: within(plan?.hours, 0.25, 12) ? plan.hours : defaultPlan.hours,
     },
-    theme: themes.find(theme => theme.id === data?.theme)?.id ?? 'tomato',
-    wallpaper: wallpapers.find(wallpaper => wallpaper.id === data?.wallpaper)?.id ?? 'plain',
-    progressDisplay: data?.progressDisplay === 'circle' ? 'circle' : 'bar',
-    focusMode: focusModes.find(mode => mode.id === data?.focusMode)?.id ?? 'expand',
-    title: typeof data?.title === 'string' ? data.title.slice(0, 64) : defaultTitle,
+    theme: themes.find(theme => theme.enabled && theme.id === data?.theme)?.id ?? 'tomato',
     quote: typeof data?.quote === 'string' ? data.quote.slice(0, 150) : defaultQuote,
+    quoteIcon: quoteIcons.find(icon => icon === data?.quoteIcon) ?? quoteIcons[0],
     showQuote: data?.showQuote !== false,
-    soundMode: soundModes.find(mode => mode.id === data?.soundMode)?.id ?? (data?.chime === false ? 'muted' : 'alerts'),
+    soundMode: soundModes.find(mode => mode.value === data?.soundMode)?.value
+      ?? (data?.chime === false ? 'muted' : 'alerts'),
   };
 }
 
